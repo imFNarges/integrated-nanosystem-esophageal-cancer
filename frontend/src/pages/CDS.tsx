@@ -171,10 +171,10 @@ export default function CDS() {
       prediction_reliable: missingRequired.length === 0,
       clinical_guidance:
         missingRequired.length > 0
-          ? 'Required clinical fields are missing. Complete them before relying on CDS output.'
+          ? 'فیلدهای ضروری بالینی خالی‌اند. پیش از اتکا به خروجی تصمیم‌یار آن‌ها را کامل کنید.'
           : warnings.length > 0
-            ? 'Some recommended fields are missing; review warnings below.'
-            : 'Clinical input is complete.',
+            ? 'برخی فیلدهای توصیه‌شده خالی‌اند؛ هشدارهای زیر را ببینید.'
+            : 'ورودی بالینی کامل است.',
     }
   }, [patientDataCompleteness, cancerDataCompleteness])
 
@@ -218,9 +218,9 @@ export default function CDS() {
       
       // Handle 401 (Unauthorized) differently - show informative message
       if (error.response?.status === 401) {
-        setError('Patient data requires authentication. You can still use CDS features by entering patient information manually below.')
+        setError('دسترسی به داده بیمار نیاز به ورود دارد. همچنان می‌توانید اطلاعات را دستی وارد کنید.')
       } else {
-        setError('Failed to load patients. Please check backend connection.')
+        setError('بارگذاری بیماران ناموفق بود. اتصال به سرور را بررسی کنید.')
       }
       setPatients([])
     } finally {
@@ -259,37 +259,37 @@ export default function CDS() {
           {
             name: 'پیش‌بینی خطر',
             id: 'risk-prediction',
-            description: 'Predict risk of esophageal cancer development',
+            description: 'پیش‌بینی خطر ابتلا به سرطان مری',
             endpoint: '/cds/risk-prediction'
           },
           {
             name: 'توصیه درمان',
             id: 'treatment-recommendation',
-            description: 'Recommend treatment based on patient characteristics',
+            description: 'توصیه درمان بر اساس ویژگی‌های بیمار',
             endpoint: '/cds/treatment-recommendation'
           },
           {
             name: 'امتیازدهی پیش‌آگهی',
             id: 'prognostic-score',
-            description: 'Calculate prognostic score for patient',
+            description: 'محاسبه امتیاز پیش‌آگهی بیمار',
             endpoint: '/cds/prognostic-score'
           },
           {
             name: 'طراحی نانوسامانه',
             id: 'nanosystem-design',
-            description: 'Suggest personalized nanosystem design',
+            description: 'پیشنهاد طراحی نانوسامانه شخصی‌سازی‌شده',
             endpoint: '/cds/nanosystem-design'
           },
           {
             name: 'تطبیق کارآزمایی بالینی',
             id: 'clinical-trial-match',
-            description: 'Match patient to clinical trials',
+            description: 'تطبیق بیمار با کارآزمایی‌های بالینی',
             endpoint: '/cds/clinical-trial-match'
           },
           {
             name: 'هشدارهای پایش',
             id: 'monitoring-alerts',
-            description: 'Check for monitoring alerts',
+            description: 'بررسی هشدارهای پایش',
             endpoint: '/cds/monitoring-alerts'
           }
         ]
@@ -308,37 +308,37 @@ export default function CDS() {
         {
           name: 'پیش‌بینی خطر',
           id: 'risk-prediction',
-          description: 'Predict risk of esophageal cancer development',
+          description: 'پیش‌بینی خطر ابتلا به سرطان مری',
           endpoint: '/cds/risk-prediction'
         },
         {
           name: 'توصیه درمان',
           id: 'treatment-recommendation',
-          description: 'Recommend treatment based on patient characteristics',
+          description: 'توصیه درمان بر اساس ویژگی‌های بیمار',
           endpoint: '/cds/treatment-recommendation'
         },
         {
           name: 'امتیازدهی پیش‌آگهی',
           id: 'prognostic-score',
-          description: 'Calculate prognostic score for patient',
+          description: 'محاسبه امتیاز پیش‌آگهی بیمار',
           endpoint: '/cds/prognostic-score'
         },
         {
           name: 'طراحی نانوسامانه',
           id: 'nanosystem-design',
-          description: 'Suggest personalized nanosystem design',
+          description: 'پیشنهاد طراحی نانوسامانه شخصی‌سازی‌شده',
           endpoint: '/cds/nanosystem-design'
         },
         {
           name: 'تطبیق کارآزمایی بالینی',
           id: 'clinical-trial-match',
-          description: 'Match patient to clinical trials',
+          description: 'تطبیق بیمار با کارآزمایی‌های بالینی',
           endpoint: '/cds/clinical-trial-match'
         },
         {
           name: 'هشدارهای پایش',
           id: 'monitoring-alerts',
-          description: 'Check for monitoring alerts',
+          description: 'بررسی هشدارهای پایش',
           endpoint: '/cds/monitoring-alerts'
         }
       ]
@@ -469,7 +469,7 @@ export default function CDS() {
     },
     {
       label: 'پیش‌بینی و توصیه',
-      description: 'View results and recommendations',
+      description: 'مشاهده نتایج و توصیه‌ها',
     },
   ]
 
@@ -495,7 +495,7 @@ export default function CDS() {
       setActiveStep(3)
     } catch (error: any) {
       console.error('Error predicting risk:', error)
-      setError(error.response?.data?.detail || 'Failed to predict risk. Please try again.')
+      setError(error.response?.data?.detail || 'پیش‌بینی خطر ناموفق بود. دوباره تلاش کنید.')
     } finally {
       setLoading(false)
     }
@@ -514,7 +514,7 @@ export default function CDS() {
       setTreatmentResult(response.data)
     } catch (error: any) {
       console.error('Error getting recommendations:', error)
-      setError(error.response?.data?.detail || 'Failed to get treatment recommendations. Please try again.')
+      setError(error.response?.data?.detail || 'دریافت توصیه درمانی ناموفق بود. دوباره تلاش کنید.')
     } finally {
       setLoading(false)
     }
@@ -680,8 +680,8 @@ export default function CDS() {
             <Alert severity="info">
               <Typography variant="body2">
                 {error && error.includes('authentication') 
-                  ? 'Patient data requires authentication. You can still use CDS features by entering patient information manually in the Clinical Workflow tab below.'
-                  : 'No patients found. Go to Patient Data page to generate or import patient data, or enter patient information manually below.'}
+                  ? 'دسترسی به داده بیمار نیاز به ورود دارد. همچنان می‌توانید اطلاعات را دستی در زبانه «گردش کار بالینی» وارد کنید.'
+                  : 'بیماری یافت نشد. از صفحه «داده‌های بیماران» داده تولید یا وارد کنید، یا اطلاعات را دستی وارد کنید.'}
               </Typography>
               {!error?.includes('authentication') && (
                 <Button 
@@ -746,15 +746,15 @@ export default function CDS() {
                   </Grid>
                   <Grid item xs={12} md={4}>
                     <FormControl fullWidth>
-                      <InputLabel>Gender</InputLabel>
+                      <InputLabel>جنسیت</InputLabel>
                       <Select
                         value={patientData.gender}
                         onChange={(e) =>
                           setPatientData({ ...patientData, gender: e.target.value })
                         }
                       >
-                        <MenuItem value="Male">Male</MenuItem>
-                        <MenuItem value="Female">Female</MenuItem>
+                        <MenuItem value="Male">مرد</MenuItem>
+                        <MenuItem value="Female">زن</MenuItem>
                       </Select>
                     </FormControl>
                   </Grid>
@@ -891,7 +891,7 @@ export default function CDS() {
                               <Pie
                                 data={(() => {
                                   const cancerCount = graphPatients.reduce((acc, p) => {
-                                    const status = p.has_cancer ? 'Has Cancer' : 'No Cancer'
+                                    const status = p.has_cancer ? 'مبتلا' : 'غیرمبتلا'
                                     acc[status] = (acc[status] || 0) + 1
                                     return acc
                                   }, {} as Record<string, number>)
@@ -910,14 +910,14 @@ export default function CDS() {
                               >
                                 {(() => {
                                   const cancerCount = graphPatients.reduce((acc, p) => {
-                                    const status = p.has_cancer ? 'Has Cancer' : 'No Cancer'
+                                    const status = p.has_cancer ? 'مبتلا' : 'غیرمبتلا'
                                     acc[status] = (acc[status] || 0) + 1
                                     return acc
                                   }, {} as Record<string, number>)
                                   return Object.keys(cancerCount).map((name, index) => (
                                     <Cell 
                                       key={`cell-${index}`} 
-                                      fill={name === 'Has Cancer' ? '#dc004e' : '#4caf50'} 
+                                      fill={name === 'مبتلا' ? '#dc004e' : '#4caf50'} 
                                     />
                                   ))
                                 })()}
@@ -964,7 +964,7 @@ export default function CDS() {
                         setPatientData({ ...patientData, smoking: !patientData.smoking })
                       }
                     >
-                      دخانیات: {patientData.smoking ? 'Yes' : 'No'}
+                      دخانیات: {patientData.smoking ? 'بله' : 'خیر'}
                     </Button>
                   </Grid>
                   <Grid item xs={12} sm={6} md={4}>
@@ -976,7 +976,7 @@ export default function CDS() {
                         setPatientData({ ...patientData, alcohol: !patientData.alcohol })
                       }
                     >
-                      الکل: {patientData.alcohol ? 'Yes' : 'No'}
+                      الکل: {patientData.alcohol ? 'بله' : 'خیر'}
                     </Button>
                   </Grid>
                   <Grid item xs={12} sm={6} md={4}>
@@ -988,7 +988,7 @@ export default function CDS() {
                         setPatientData({ ...patientData, gerd: !patientData.gerd })
                       }
                     >
-                      ریفلاکس معده: {patientData.gerd ? 'Yes' : 'No'}
+                      ریفلاکس معده: {patientData.gerd ? 'بله' : 'خیر'}
                     </Button>
                   </Grid>
                   <Grid item xs={12} sm={6} md={4}>
@@ -1000,7 +1000,7 @@ export default function CDS() {
                         setPatientData({ ...patientData, barretts_esophagus: !patientData.barretts_esophagus })
                       }
                     >
-                      مری بارت: {patientData.barretts_esophagus ? 'Yes' : 'No'}
+                      مری بارت: {patientData.barretts_esophagus ? 'بله' : 'خیر'}
                     </Button>
                   </Grid>
                   <Grid item xs={12} sm={6} md={4}>
@@ -1012,7 +1012,7 @@ export default function CDS() {
                         setPatientData({ ...patientData, family_history: !patientData.family_history })
                       }
                     >
-                      سابقه خانوادگی: {patientData.family_history ? 'Yes' : 'No'}
+                      سابقه خانوادگی: {patientData.family_history ? 'بله' : 'خیر'}
                     </Button>
                   </Grid>
                 </Grid>
@@ -1170,8 +1170,8 @@ export default function CDS() {
                             {cancerData.tumor_length_cm || 0} cm
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            {cancerData.tumor_length_cm > 5 ? 'Large Tumor' : 
-                             cancerData.tumor_length_cm > 3 ? 'Medium Tumor' : 'Small Tumor'}
+                            {cancerData.tumor_length_cm > 5 ? 'تومور بزرگ' : 
+                             cancerData.tumor_length_cm > 3 ? 'تومور متوسط' : 'تومور کوچک'}
                           </Typography>
                         </Box>
                       </CardContent>
@@ -1247,7 +1247,7 @@ export default function CDS() {
                     onClick={handleRiskPrediction}
                     disabled={loading}
                   >
-                    Predict Risk
+                    پیش‌بینی خطر
                   </Button>
                   <Button
                     variant="contained"
@@ -1255,7 +1255,7 @@ export default function CDS() {
                     onClick={handleTreatmentRecommendation}
                     disabled={loading}
                   >
-                    Get Treatment Recommendations
+                    دریافت توصیه‌های درمانی
                   </Button>
                 </Box>
 
@@ -1497,7 +1497,7 @@ export default function CDS() {
                                   data={treatmentResult.recommendations
                                     .slice(0, 5)
                                     .map((rec: any, idx: number) => ({
-                                      name: rec.type || `Treatment ${idx + 1}`,
+                                      name: rec.type || `درمان ${idx + 1}`,
                                       priority: 5 - idx,
                                     }))}
                                   layout="vertical"
@@ -1623,11 +1623,11 @@ function SandboxMode({
           onClick={() => setAutoUpdate(!autoUpdate)}
           sx={{ mb: 2 }}
         >
-          {autoUpdate ? 'Disable Auto-Update' : 'Enable Auto-Update'}
+          {autoUpdate ? 'غیرفعال‌کردن به‌روزرسانی خودکار' : 'فعال‌کردن به‌روزرسانی خودکار'}
         </Button>
         {!autoUpdate && (
           <Button variant="contained" onClick={handleRiskPrediction} disabled={loading} sx={{ ml: 2 }}>
-            {loading ? 'Calculating Risk...' : 'Calculate Risk'}
+            {loading ? 'در حال محاسبه خطر...' : 'محاسبه خطر'}
           </Button>
         )}
       </Box>
@@ -1654,15 +1654,15 @@ function SandboxMode({
                 </Grid>
                 <Grid item xs={12}>
                   <FormControl fullWidth>
-                    <InputLabel>Gender</InputLabel>
+                    <InputLabel>جنسیت</InputLabel>
                     <Select
                       value={patientData.gender}
                       onChange={(e) =>
                         setPatientData({ ...patientData, gender: e.target.value })
                       }
                     >
-                      <MenuItem value="Male">Male</MenuItem>
-                      <MenuItem value="Female">Female</MenuItem>
+                      <MenuItem value="Male">مرد</MenuItem>
+                      <MenuItem value="Female">زن</MenuItem>
                     </Select>
                   </FormControl>
                 </Grid>
@@ -1681,28 +1681,28 @@ function SandboxMode({
                 <Grid item xs={12}>
                   <Box display="flex" flexWrap="wrap" gap={1}>
                     <Chip
-                      label={`Smoking: ${patientData.smoking ? 'Yes' : 'No'}`}
+                      label={`دخانیات: ${patientData.smoking ? 'بله' : 'خیر'}`}
                       color={patientData.smoking ? 'error' : 'default'}
                       onClick={() =>
                         setPatientData({ ...patientData, smoking: !patientData.smoking })
                       }
                     />
                     <Chip
-                      label={`Alcohol: ${patientData.alcohol ? 'Yes' : 'No'}`}
+                      label={`الکل: ${patientData.alcohol ? 'بله' : 'خیر'}`}
                       color={patientData.alcohol ? 'error' : 'default'}
                       onClick={() =>
                         setPatientData({ ...patientData, alcohol: !patientData.alcohol })
                       }
                     />
                     <Chip
-                      label={`GERD: ${patientData.gerd ? 'Yes' : 'No'}`}
+                      label={`ریفلاکس معده: ${patientData.gerd ? 'بله' : 'خیر'}`}
                       color={patientData.gerd ? 'warning' : 'default'}
                       onClick={() =>
                         setPatientData({ ...patientData, gerd: !patientData.gerd })
                       }
                     />
                     <Chip
-                      label={`Barrett's: ${patientData.barretts_esophagus ? 'Yes' : 'No'}`}
+                      label={`مری بارت: ${patientData.barretts_esophagus ? 'بله' : 'خیر'}`}
                       color={patientData.barretts_esophagus ? 'error' : 'default'}
                       onClick={() =>
                         setPatientData({ ...patientData, barretts_esophagus: !patientData.barretts_esophagus })
@@ -1951,7 +1951,7 @@ function ClinicalDecisionReport({
           disabled={loading}
           startIcon={<DescriptionIcon />}
         >
-          {loading ? 'Generating Report...' : 'Generate Full Report'}
+          {loading ? 'در حال تهیه گزارش...' : 'تولید گزارش کامل'}
         </Button>
       </Box>
 
@@ -1989,27 +1989,27 @@ function ClinicalDecisionReport({
                     </Typography>
                     <Box display="flex" flexWrap="wrap" gap={1}>
                       <Chip
-                        label={`Smoking: ${reportData.patientInfo.riskFactors.smoking}`}
+                        label={`دخانیات: ${reportData.patientInfo.riskFactors.smoking === 'Yes' ? 'بله' : 'خیر'}`}
                         color={patientData.smoking ? 'error' : 'default'}
                         size="small"
                       />
                       <Chip
-                        label={`Alcohol: ${reportData.patientInfo.riskFactors.alcohol}`}
+                        label={`الکل: ${reportData.patientInfo.riskFactors.alcohol === 'Yes' ? 'بله' : 'خیر'}`}
                         color={patientData.alcohol ? 'error' : 'default'}
                         size="small"
                       />
                       <Chip
-                        label={`GERD: ${reportData.patientInfo.riskFactors.gerd}`}
+                        label={`ریفلاکس معده: ${reportData.patientInfo.riskFactors.gerd === 'Yes' ? 'بله' : 'خیر'}`}
                         color={patientData.gerd ? 'warning' : 'default'}
                         size="small"
                       />
                       <Chip
-                        label={`Barrett's: ${reportData.patientInfo.riskFactors.barretts_esophagus}`}
+                        label={`مری بارت: ${reportData.patientInfo.riskFactors.barretts_esophagus === 'Yes' ? 'بله' : 'خیر'}`}
                         color={patientData.barretts_esophagus ? 'error' : 'default'}
                         size="small"
                       />
                       <Chip
-                        label={`Family History: ${reportData.patientInfo.riskFactors.family_history}`}
+                        label={`سابقه خانوادگی: ${reportData.patientInfo.riskFactors.family_history === 'Yes' ? 'بله' : 'خیر'}`}
                         color={patientData.family_history ? 'warning' : 'default'}
                         size="small"
                       />
@@ -2159,14 +2159,14 @@ function ClinicalDecisionReport({
                           <Pie
                             data={(() => {
                               const factors = [
-                                { name: 'Active Risk Factors', value: [
+                                { name: 'عوامل خطر فعال', value: [
                                   reportData.patientInfo.riskFactors.smoking === 'Yes',
                                   reportData.patientInfo.riskFactors.alcohol === 'Yes',
                                   reportData.patientInfo.riskFactors.gerd === 'Yes',
                                   reportData.patientInfo.riskFactors.barretts_esophagus === 'Yes',
                                   reportData.patientInfo.riskFactors.family_history === 'Yes',
                                 ].filter(Boolean).length },
-                                { name: 'No Risk Factors', value: [
+                                { name: 'بدون عامل خطر', value: [
                                   reportData.patientInfo.riskFactors.smoking === 'Yes',
                                   reportData.patientInfo.riskFactors.alcohol === 'Yes',
                                   reportData.patientInfo.riskFactors.gerd === 'Yes',
@@ -2174,7 +2174,7 @@ function ClinicalDecisionReport({
                                   reportData.patientInfo.riskFactors.family_history === 'Yes',
                                 ].filter(Boolean).length === 0 ? 1 : 0 },
                               ].filter(item => item.value > 0)
-                              return factors.length > 0 ? factors : [{ name: 'No Data', value: 1 }]
+                              return factors.length > 0 ? factors : [{ name: 'بدون داده', value: 1 }]
                             })()}
                             cx="50%"
                             cy="50%"
@@ -2269,7 +2269,7 @@ function ClinicalDecisionReport({
                           data={reportData.treatmentRecommendations.recommendations
                             .slice(0, 5)
                             .map((rec: any, idx: number) => ({
-                              name: rec.type || `Treatment ${idx + 1}`,
+                              name: rec.type || `درمان ${idx + 1}`,
                               priority: 5 - idx,
                             }))}
                           layout="vertical"
