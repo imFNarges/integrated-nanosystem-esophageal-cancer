@@ -39,3 +39,14 @@ Never use the test SQLite database as a production source of truth.
 - Full automated suite: 193 passed, 2 skipped.
 
 These checks validate the migration against the current ORM metadata, not against an unavailable operational database.
+
+## Application startup safety
+
+Application startup no longer creates tables or seeds records by default. Schema changes are managed through Alembic, not through API startup or dashboard reads. The following settings default to `False`:
+
+- `AUTO_CREATE_SCHEMA`: optional local SQLite development/test convenience only. It is refused for PostgreSQL and production environments.
+- `AUTO_SEED_SYNTHETIC_DATA`: requires both opt-in flags, local SQLite, and a development/test environment. Seeding runs only when both the patient and MRI tables are empty. It never restores a snapshot or clears existing records.
+
+The explicit `POST /api/v1/patients/seed-data` operation requires the `SYSTEM_ADMINISTRATOR` role. Dashboard GET requests do not create schema or generate sample data.
+
+Do not enable either automatic flag in staging or production.

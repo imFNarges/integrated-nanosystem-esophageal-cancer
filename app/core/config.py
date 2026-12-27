@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
 
+    # Database lifecycle is migration-driven by default. These opt-ins are
+    # restricted to local SQLite development/test environments in database.py.
+    AUTO_CREATE_SCHEMA: bool = False
+    AUTO_SEED_SYNTHETIC_DATA: bool = False
+
     # API
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8001

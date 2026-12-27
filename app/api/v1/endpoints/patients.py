@@ -15,9 +15,10 @@ from app.core.security.dependencies import (
     get_current_user_with_role,
     check_patient_access,
     get_masked_patient_data,
-    require_permission
+    require_permission,
+    require_role,
 )
-from app.core.security.rbac import Permission
+from app.core.security.rbac import Permission, Role
 from app.core.security.data_masking import DataMasking
 from app.core.security.consent_manager import ConsentManager, ConsentType
 
@@ -244,9 +245,8 @@ async def get_patients_for_dashboard(
     import logging
     import traceback
     from datetime import datetime
-    from app.core.database import SessionLocal, SessionLocalRead
+    from app.core.database import SessionLocalRead
     from sqlalchemy.exc import SQLAlchemyError, OperationalError
-    from sqlalchemy import func
     
     logger = logging.getLogger(__name__)
     db = None
@@ -256,13 +256,8 @@ async def get_patients_for_dashboard(
         except Exception as session_err:
             logger.warning(f"Database session failed in dashboard: {session_err}")
             return []
-        # Try to create tables if they don't exist
-        try:
-            from app.core.database import Base
-            Base.metadata.create_all(bind=db.bind, checkfirst=True)
-        except Exception as table_err:
-            logger.warning(f"Table creation check failed: {table_err}")
-        
+        # Schema changes are managed only through Alembic migrations.
+
         # Optimized query: only select needed fields, use direct column access
         patients = db.query(
             Patient.patient_id,
@@ -293,31 +288,6 @@ async def get_patients_for_dashboard(
             except Exception as e:
                 logger.warning(f"Error processing patient {p.patient_id}: {e}")
                 continue
-        
-        # Auto-generate in background if empty (non-blocking)
-        if len(result) == 0:
-            try:
-                patient_count = db.query(func.count(Patient.patient_id)).scalar() or 0
-                if patient_count < 10:
-                    import threading
-                    def generate_data():
-                        try:
-                            from app.services.synthetic_data_generator import EsophagealCancerSyntheticData
-                            gen_db = SessionLocal()
-                            try:
-                                generator = EsophagealCancerSyntheticData(seed=42)
-                                dataset = generator.generate_all_data(n_patients=50, cancer_ratio=0.4)
-                                generator.save_to_database(dataset, gen_db)
-                                gen_db.commit()
-                            finally:
-                                gen_db.close()
-                        except Exception as gen_err:
-                            logger.warning(f"Background data generation failed: {gen_err}")
-                    
-                    thread = threading.Thread(target=generate_data, daemon=True)
-                    thread.start()
-            except Exception as count_err:
-                logger.warning(f"Error checking patient count: {count_err}")
         
         return result
     except (SQLAlchemyError, OperationalError) as db_err:
@@ -724,6 +694,7 @@ async def get_patient(
 @router.post("/seed-data", status_code=200)
 async def seed_dashboard_data(
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(Role.SYSTEM_ADMINISTRATOR)),
 ):
     """
     Seed dashboard data with synthetic patient data.

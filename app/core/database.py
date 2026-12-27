@@ -95,154 +95,125 @@ def get_read_db() -> Generator:
             pass
 
 
+def _is_local_sqlite_environment(use_sqlite: bool, environment: str) -> bool:
+    """Return true only for explicitly non-production local SQLite environments."""
+    return bool(use_sqlite) and str(environment).strip().lower() in {"development", "dev", "test"}
+
+
+def _should_auto_create_schema(enabled: bool, use_sqlite: bool, environment: str) -> bool:
+    return bool(enabled) and _is_local_sqlite_environment(use_sqlite, environment)
+
+
+def _should_auto_seed_data(
+    seed_enabled: bool, schema_enabled: bool, use_sqlite: bool, environment: str
+) -> bool:
+    return bool(seed_enabled) and bool(schema_enabled) and _is_local_sqlite_environment(use_sqlite, environment)
+
+
 async def init_db():
-    """Initialize database (create tables if not exist) and seed data if empty"""
+    """Check database connectivity; schema and synthetic data changes are opt-in local-dev only."""
     import logging
     from sqlalchemy.exc import OperationalError
-    
-    logger = logging.getLogger(__name__)
-    
-    try:
-        # Import the complete model package before create_all so every ORM
-        # table (including users, lab results and quality-of-life records) is
-        # registered in Base.metadata for fresh databases.
-        import app.models  # noqa: F401
 
-        # Test connection first with timeout
+    logger = logging.getLogger(__name__)
+
+    try:
+        # Register every mapped table before optional local schema creation.
+        import app.models  # noqa: F401
+        import app.core.compliance.validation_documentation  # noqa: F401
+        import app.core.compliance.risk_management  # noqa: F401
+        import app.core.compliance.regulatory_tracking  # noqa: F401
+        import app.core.compliance.quality_assurance  # noqa: F401
+        import app.core.compliance.change_control  # noqa: F401
+        import app.core.compliance.software_lifecycle  # noqa: F401
+        import app.core.security.consent_manager  # noqa: F401
+        import app.services.training.training_system  # noqa: F401
+
         try:
             with engine.connect() as conn:
                 conn.execute(text("SELECT 1"))
         except Exception as conn_err:
-            logger.warning(f"Database connection test failed: {conn_err}")
-            logger.warning("App will continue but database operations may fail")
-            return  # Exit early if connection fails
-        
-        # Create all tables
-        try:
+            logger.warning("Database connectivity check failed: %s", conn_err)
+            return
+
+        can_create = _should_auto_create_schema(
+            settings.AUTO_CREATE_SCHEMA, settings.USE_SQLITE, settings.ENVIRONMENT
+        )
+        if can_create:
             Base.metadata.create_all(bind=engine)
-            logger.info("Database initialized successfully")
-        except Exception as create_err:
-            logger.warning(f"Table creation failed: {create_err}")
-            logger.warning("Tables may already exist or database is not accessible")
-        
-        # Auto-seed data if database is empty (run in background thread to not block startup)
-        import threading
-        try:
-            # Run in background thread to not block startup
+            logger.info("Local SQLite schema initialized (AUTO_CREATE_SCHEMA enabled).")
+        elif settings.AUTO_CREATE_SCHEMA:
+            logger.error(
+                "Refusing automatic schema creation outside local SQLite development/test. "
+                "Use the reviewed Alembic migration workflow instead."
+            )
+        else:
+            logger.info("Automatic schema creation disabled; manage schema with Alembic migrations.")
+
+        can_seed = _should_auto_seed_data(
+            settings.AUTO_SEED_SYNTHETIC_DATA,
+            settings.AUTO_CREATE_SCHEMA,
+            settings.USE_SQLITE,
+            settings.ENVIRONMENT,
+        )
+        if can_seed:
+            import threading
             seed_thread = threading.Thread(
                 target=_auto_seed_data_if_empty_sync,
                 daemon=True,
-                name="AutoSeedData"
+                name="AutoSeedSyntheticDevelopmentData",
             )
             seed_thread.start()
-            logger.info("Auto-seeding thread started (checking database in background)...")
-        except Exception as seed_err:
-            logger.warning(f"Failed to start auto-seeding thread: {seed_err}")
-            logger.warning("Dashboard may not have data. You can generate data manually.")
-    except OperationalError as e:
-        logger.warning(f"Database connection failed: {e}")
-        logger.warning("Please make sure:")
-        logger.warning("  1. Docker Desktop is running")
-        logger.warning("  2. Docker services are started: docker-compose up -d")
-        logger.warning("  3. PostgreSQL is ready (wait 10-15 seconds)")
-        # Don't raise - let the app start but database operations will fail
-        # This allows health checks to report the issue
-    except Exception as e:
-        logger.warning(f"Database initialization error: {e}")
-        logger.warning("App will continue but database operations may fail")
-        # Don't raise - let the app start
+            logger.info("Synthetic data seeding explicitly enabled for local SQLite development.")
+        elif settings.AUTO_SEED_SYNTHETIC_DATA:
+            logger.error(
+                "Refusing automatic synthetic-data seeding: it requires local SQLite "
+                "development/test and AUTO_CREATE_SCHEMA=True."
+            )
+        else:
+            logger.info("Automatic synthetic-data seeding disabled.")
+    except OperationalError as exc:
+        logger.warning("Database connection failed: %s", exc)
+    except Exception as exc:
+        logger.exception("Database initialization check failed: %s", exc)
 
 
 def _auto_seed_data_if_empty_sync():
-    """Automatically seed data if database is empty (synchronous version)
-    First tries to restore from saved snapshot, then generates new data if needed
+    """Generate synthetic data only in an explicitly opted-in, empty dev database.
+
+    This function never restores snapshots, deletes rows, or mixes synthetic
+    records into a database that already contains patient or imaging records.
     """
     import logging
     from app.models.patient import Patient
     from app.models.imaging_data import ImagingData
-    from pathlib import Path
-    
-    logger = logging.getLogger(__name__)
-    
-    try:
-        # Check if data exists
-        db = SessionLocal()
-        try:
-            patient_count = db.query(Patient).count()
-            mri_count = db.query(ImagingData).filter(ImagingData.imaging_modality == "MRI").count()
-            
-            # If we have less than 10 patients or no MRI data, try to restore from snapshot
-            if patient_count < 10 or mri_count < 10:
-                logger.info("=" * 60)
-                logger.info("Database is empty or has insufficient data.")
-                logger.info(f"Current: {patient_count} patients, {mri_count} MRI images")
-                logger.info("=" * 60)
-                
-                # Try to restore from saved snapshot first
-                snapshot_path = Path("data_snapshot.json")
-                if snapshot_path.exists():
-                    logger.info("Found saved data snapshot. Restoring...")
-                    try:
-                        from scripts.restore_saved_data import restore_saved_data
-                        if restore_saved_data(str(snapshot_path), clear_existing=True):
-                            # Verify after restore
-                            db.expire_all()
-                            new_patient_count = db.query(Patient).count()
-                            new_mri_count = db.query(ImagingData).filter(ImagingData.imaging_modality == "MRI").count()
-                            
-                            if new_patient_count >= 10 and new_mri_count >= 10:
-                                logger.info("=" * 60)
-                                logger.info("✅ Data restored from snapshot!")
-                                logger.info(f"   Patients: {new_patient_count}")
-                                logger.info(f"   MRI Images: {new_mri_count}")
-                                logger.info("   Dashboard is now ready with saved data!")
-                                logger.info("=" * 60)
-                                return
-                            else:
-                                logger.warning("Restored data insufficient. Will generate new data...")
-                        else:
-                            logger.warning("Failed to restore from snapshot. Will generate new data...")
-                    except Exception as restore_err:
-                        logger.warning(f"Error restoring from snapshot: {restore_err}")
-                        logger.warning("Will generate new data...")
-                else:
-                    logger.info("No saved snapshot found. Will generate new data...")
-                
-                # If restore failed or no snapshot, generate synthetic data
-                logger.info("Generating new synthetic data...")
-                from app.services.synthetic_data_generator import EsophagealCancerSyntheticData
-                
-                generator = EsophagealCancerSyntheticData(seed=42)
-                
-                # Generate data: 50 patients with 40% cancer ratio
-                logger.info("Generating 50 patients with 40% cancer ratio...")
-                dataset = generator.generate_all_data(
-                    n_patients=50,
-                    cancer_ratio=0.4
-                )
-                
-                # Save to database
-                logger.info("Saving data to database...")
-                generator.save_to_database(dataset, db)
-                db.commit()
-                
-                # Verify
-                new_patient_count = db.query(Patient).count()
-                new_mri_count = db.query(ImagingData).filter(ImagingData.imaging_modality == "MRI").count()
-                
-                logger.info("=" * 60)
-                logger.info("✅ Auto-seeding completed!")
-                logger.info(f"   Patients: {new_patient_count}")
-                logger.info(f"   MRI Images: {new_mri_count}")
-                logger.info("   Dashboard is now ready with data!")
-                logger.info("=" * 60)
-            else:
-                logger.info(f"✅ Database already has data: {patient_count} patients, {mri_count} MRI images")
-        finally:
-            db.close()
-    except Exception as e:
-        import traceback
-        logger.error(f"❌ Auto-seeding failed: {e}")
-        logger.error(traceback.format_exc())
-        # Don't raise - let the app continue
+    from app.services.synthetic_data_generator import EsophagealCancerSyntheticData
 
+    logger = logging.getLogger(__name__)
+    db = None
+    try:
+        db = SessionLocal()
+        patient_count = db.query(Patient).count()
+        mri_count = db.query(ImagingData).filter(ImagingData.imaging_modality == "MRI").count()
+
+        if patient_count != 0 or mri_count != 0:
+            logger.info(
+                "Synthetic seeding skipped: database is not empty (%s patients, %s MRI images).",
+                patient_count,
+                mri_count,
+            )
+            return
+
+        logger.info("Generating synthetic sample data in an empty local development database.")
+        generator = EsophagealCancerSyntheticData(seed=42)
+        dataset = generator.generate_all_data(n_patients=50, cancer_ratio=0.4)
+        generator.save_to_database(dataset, db)
+        db.commit()
+        logger.info("Synthetic development sample generated successfully.")
+    except Exception as exc:
+        if db is not None:
+            db.rollback()
+        logger.exception("Opt-in synthetic development seeding failed: %s", exc)
+    finally:
+        if db is not None:
+            db.close()
