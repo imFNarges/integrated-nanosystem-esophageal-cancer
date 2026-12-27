@@ -14,60 +14,27 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.core.database import Base
 from app.core.config import settings
 
-# Import all models to ensure they are registered
-from app.models import (  # noqa: F401
-    patient,
-    clinical_data,
-    genomic_data,
-    imaging_data,
-    treatment_data,
-    lab_results,
-    quality_of_life,
-    user,
-)
+# Import every ORM module explicitly so all mapped tables are registered in
+# Base.metadata before Alembic compares or generates migrations. Importing
+# model classes by stale aliases previously raised ImportError inside a broad
+# try/except and silently omitted consent/training tables.
+import app.models.patient  # noqa: F401
+import app.models.clinical_data  # noqa: F401
+import app.models.genomic_data  # noqa: F401
+import app.models.imaging_data  # noqa: F401
+import app.models.treatment_data  # noqa: F401
+import app.models.lab_results  # noqa: F401
+import app.models.quality_of_life  # noqa: F401
+import app.models.user  # noqa: F401
 
-# Import compliance models
-try:
-    from app.core.compliance.validation_documentation import (  # noqa: F401
-        ValidationProtocol,
-        ValidationTestCase,
-        ValidationExecution,
-        ValidationResult,
-    )
-    from app.core.compliance.risk_management import (  # noqa: F401
-        Risk,
-        RiskControl,
-    )
-    from app.core.compliance.regulatory_tracking import (  # noqa: F401
-        RegulatorySubmission,
-        RegulatoryRequirement,
-        RegulatoryDocument,
-    )
-    from app.core.compliance.quality_assurance import (  # noqa: F401
-        QADocument,
-        Audit,
-        CAPA,
-        NonConformance,
-    )
-    from app.core.compliance.change_control import (  # noqa: F401
-        ChangeRequest,
-        ChangeApproval,
-        DeviceHistoryRecord,
-    )
-    from app.core.compliance.software_lifecycle import (  # noqa: F401
-        SoftwareLifecycleRecord,
-        SoftwareVersion,
-        SoftwareChange,
-    )
-    from app.core.security.consent_manager import PatientConsent  # noqa: F401
-    from app.services.training.training_system import (  # noqa: F401
-        TrainingModule,
-        TrainingEnrollment,
-        TrainingQuiz,
-    )
-except ImportError as e:
-    # Some models may not be available during migration
-    pass
+import app.core.compliance.validation_documentation  # noqa: F401
+import app.core.compliance.risk_management  # noqa: F401
+import app.core.compliance.regulatory_tracking  # noqa: F401
+import app.core.compliance.quality_assurance  # noqa: F401
+import app.core.compliance.change_control  # noqa: F401
+import app.core.compliance.software_lifecycle  # noqa: F401
+import app.core.security.consent_manager  # noqa: F401
+import app.services.training.training_system  # noqa: F401
 
 # this is the Alembic Config object
 config = context.config
