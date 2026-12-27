@@ -707,7 +707,7 @@ class EsophagealCancerSyntheticData:
         print("7. Generating quality of life data...")
         qol_df = self.generate_quality_of_life_data(patients_df)
 
-        print("\n✅ Synthetic data generation complete!")
+        print("\nSynthetic data generation complete!")
 
         return {
             "patients": patients_df,
@@ -901,12 +901,12 @@ class EsophagealCancerSyntheticData:
         db.commit()
         
         logger.info("✅ Data saved to database successfully!")
-        print("✅ Data saved to database successfully!")
+        print("Data saved to database successfully!")
         
         # Final verification - check all imaging modalities
         db.expire_all()  # Refresh all objects from database
         total_imaging = db.query(ImagingData).count()
         total_mri_final = db.query(ImagingData).filter(ImagingData.imaging_modality == "MRI").count()
         logger.info(f"✅ Final verification: {total_imaging} total imaging records, {total_mri_final} MRI records in database")
-        print(f"✅ Final verification: {total_imaging} total imaging records, {total_mri_final} MRI records in database")
+        print(f"Final verification: {total_imaging} total imaging records, {total_mri_final} MRI records in database")
 

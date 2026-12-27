@@ -27,7 +27,9 @@ def _disable_rate_limiting_for_tests():
     settings.RATE_LIMIT_ENABLED = original
 
 
-# Test database URL (use in-memory SQLite for tests)
+# Isolated SQLite database shared by all test clients.  Several test modules
+# construct TestClient at import time, so relying only on FastAPI lifespan or
+# a per-test fixture leaves those clients querying an uninitialized database.
 SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
 
 engine = create_engine(
@@ -36,31 +38,54 @@ engine = create_engine(
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
-@pytest.fixture(scope="function")
-def db_session():
-    """Create a fresh database for each test"""
-    Base.metadata.create_all(bind=engine)
+def override_get_db():
+    """Route every test-client DB dependency to the isolated test database."""
     session = TestingSessionLocal()
     try:
         yield session
     finally:
         session.close()
-        Base.metadata.drop_all(bind=engine)
+
+
+# Global override also covers module-level TestClient instances.
+app.dependency_overrides[get_db] = override_get_db
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _setup_test_database():
+    """Create the complete schema once for the full pytest session."""
+    Base.metadata.create_all(bind=engine)
+    yield
+    Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture(scope="function")
+def db_session():
+    """Provide a function-scoped session without dropping shared test tables."""
+    session = TestingSessionLocal()
+    try:
+        yield session
+    finally:
+        session.rollback()
+        session.close()
 
 
 @pytest.fixture(scope="function")
 def client(db_session):
-    """Create a test client"""
-    def override_get_db():
-        try:
-            yield db_session
-        finally:
-            pass
+    """Create a test client with a function-scoped database session."""
+    def override_function_db():
+        yield db_session
 
-    app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
+    previous_override = app.dependency_overrides.get(get_db)
+    app.dependency_overrides[get_db] = override_function_db
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        if previous_override is None:
+            app.dependency_overrides[get_db] = override_get_db
+        else:
+            app.dependency_overrides[get_db] = previous_override
 
 
 @pytest.fixture

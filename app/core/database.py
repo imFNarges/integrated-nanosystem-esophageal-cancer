@@ -103,14 +103,10 @@ async def init_db():
     logger = logging.getLogger(__name__)
     
     try:
-        # Import all models here to ensure they are registered
-        from app.models import (  # noqa: F401
-            patient,
-            clinical_data,
-            genomic_data,
-            imaging_data,
-            treatment_data,
-        )
+        # Import the complete model package before create_all so every ORM
+        # table (including users, lab results and quality-of-life records) is
+        # registered in Base.metadata for fresh databases.
+        import app.models  # noqa: F401
 
         # Test connection first with timeout
         try:
